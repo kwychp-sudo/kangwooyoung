@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>개인정보 비식별화 도구</title>
+<meta name="claude:search" content="텍스트에 포함된 이름, 주민등록번호, 전화번호, 이메일, 계좌번호, 카드번호, 주소를 찾아 가리거나 [이름1] 같은 가명 태그로 바꿔 주는 한국어 비식별화 도구입니다. 모든 처리는 브라우저 안에서만 이루어집니다. 검열 막대 느낌의 결과 화면이 특징이며, 개인정보 마스킹 또는 익명화 도구로도 불립니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eceff3; --panel:#ffffff; --ink:#16212c; --sub:#5b6875; --line:#cfd6de;
+  --bar:#16212c; --bar-ink:#f2f5f8; --focus:#1f5fbf; --warn-bg:#fff4d6; --warn-ink:#5a4300;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f151b; --panel:#171f27; --ink:#e8edf2; --sub:#93a0ad; --line:#2c3844;
+    --bar:#e8edf2; --bar-ink:#0f151b; --focus:#6aa3ff; --warn-bg:#3a2f0c; --warn-ink:#f1d98a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --panel:#171f27; --ink:#e8edf2; --sub:#93a0ad; --line:#2c3844;
+  --bar:#e8edf2; --bar-ink:#0f151b; --focus:#6aa3ff; --warn-bg:#3a2f0c; --warn-ink:#f1d98a;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6}
+main{max-width:1080px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:1.6rem;margin:0 0 4px;letter-spacing:-.01em}
+.lead{margin:0 0 18px;color:var(--sub);max-width:60ch}
+.types{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.types label{display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;font-size:.9rem}
+.types input{accent-color:var(--bar)}
+.types .n{color:var(--sub);font-size:.8rem;min-width:1ch}
+.types label:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:14px;font-size:.92rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--bar);color:var(--bar-ink)}
+.seg button:focus-visible,.btn:focus-visible,textarea:focus-visible,input[type=text]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-width:0}
+.box h2{font-size:.95rem;margin:0;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+textarea,.out{flex:1;min-height:340px;margin:0;padding:14px;border:0;background:transparent;color:var(--ink);font:inherit;resize:vertical;width:100%;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.out{overflow:auto}
+.out.empty{color:var(--sub)}
+mark{background:var(--bar);color:var(--bar-ink);padding:1px 5px;border-radius:2px;font-size:.92em}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:.85rem;padding:4px 11px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--bar);color:var(--bar-ink);border-color:var(--bar)}
+.custom{margin-top:14px}
+.custom label{display:block;font-size:.9rem;margin-bottom:4px}
+.custom input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit}
+.note{margin-top:16px;padding:10px 14px;border-radius:6px;background:var(--warn-bg);color:var(--warn-ink);font-size:.88rem}
+.sum{color:var(--sub);font-size:.82rem;font-weight:400}
+</style>
+</head>
+<body>
+<main>
+  <h1>개인정보 비식별화 도구</h1>
+  <p class="lead">텍스트를 붙여 넣으면 이름, 주민등록번호, 전화번호, 계좌번호 등을 찾아 가려 줍니다. 입력한 내용은 이 페이지 안에서만 처리되고 외부로 전송되지 않습니다.</p>
+
+  <div class="types" id="types"></div>
+
+  <div class="opts">
+    <div class="seg" role="group" aria-label="치환 방식">
+      <button type="button" id="m-tag" aria-pressed="true">태그로 치환</button>
+      <button type="button" id="m-star" aria-pressed="false">별표로 가리기</button>
+    </div>
+    <button type="button" class="btn" id="sample">예시 넣기</button>
+    <button type="button" class="btn" id="clear">지우기</button>
+  </div>
+
+  <div class="grid">
+    <section class="box">
+      <h2><span>원본</span></h2>
+      <textarea id="src" placeholder="여기에 데이터를 붙여 넣으세요." aria-label="원본 텍스트"></textarea>
+    </section>
+    <section class="box">
+      <h2><span>비식별화 결과 <span class="sum" id="sum"></span></span><button type="button" class="btn primary" id="copy">결과 복사</button></h2>
+      <div class="out empty" id="out" aria-live="polite">결과가 여기에 표시됩니다.</div>
+    </section>
+  </div>
+
+  <div class="custom">
+    <label for="cw">직접 지정할 단어 (쉼표 또는 줄바꿈으로 구분, 예: 기관명, 병원명, 별명)</label>
+    <input type="text" id="cw" placeholder="예: 행복병원, 춘천보건소">
+  </div>
+
+  <div class="note">자동 탐지는 완벽하지 않습니다. 이름처럼 형식이 정해지지 않은 정보는 놓칠 수 있으니, 공유하기 전에 결과를 직접 확인하세요.</div>
+</main>
+
+<script>
+(function(){
+  var SUR="김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민나진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예경봉사부";
+  var TITLES="님|씨|환자|선생님|선생|교수님|교수|박사|대리|과장|부장|팀장|차장|원장|의사|간호사|대표|이사|사원|주임|군|양|보호자";
+  // tail:true → 정규식의 마지막 캡처 그룹만 대상
+  var TYPES=[
+    {k:"rrn",label:"주민등록번호",tag:"주민번호",on:true,res:[{re:/(?<!\d)\d{6}[-\s]?[1-8]\d{6}(?!\d)/g}]},
+    {k:"card",label:"카드번호",tag:"카드번호",on:true,res:[{re:/(?<!\d)\d{4}[-\s]\d{4}[-\s]\d{4}[-\s]\d{4}(?!\d)/g}]},
+    {k:"phone",label:"전화번호",tag:"전화번호",on:true,res:[{re:/(?<!\d)(?:01[016789]|02|0[3-6][1-5])[-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g}]},
+    {k:"email",label:"이메일",tag:"이메일",on:true,res:[{re:/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g}]},
+    {k:"account",label:"계좌번호",tag:"계좌번호",on:true,res:[
+      {re:/(?:계좌(?:번호)?|입금|송금|통장|예금)[^\d\n]{0,10}(\d[\d-]{7,18}\d)/g,tail:true},
+      {re:/(?<!\d)\d{3,6}-\d{2,6}-\d{4,8}(?:-\d{1,3})?(?!\d)/g}]},
+    {k:"name",label:"이름",tag:"이름",on:true,res:[
+      {re:/(?:성명|성함|환자명|보호자명|예금주|고객명)\s*[:：]?\s*([가-힣]{2,4})(?![가-힣])/g,tail:true},
+      {re:/(?:이름|담당자|작성자|신청자|보호자)\s*[:：]\s*([가-힣]{2,4})(?![가-힣])/g,tail:true},
+      {re:new RegExp("(?<![가-힣])["+SUR+"][가-힣]{1,2}(?=\\s?(?:"+TITLES+")(?![가-힣]))","g")}]},
+    {k:"birth",label:"생년월일",tag:"생년월일",on:true,res:[{re:/(?:생년월일|생일)[^\d\n]{0,5}((?:19|20)\d{2}[-./년\s]*\d{1,2}[-./월\s]*\d{1,2}일?)/g,tail:true}]},
+    {k:"address",label:"주소",tag:"주소",on:true,res:[{re:/(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(?:특별시|광역시|특별자치시|특별자치도|도)?\s?[가-힣0-9]+(?:시|군|구)(?:\s[가-힣0-9]+(?:구|읍|면|동|가|로|길))*(?:\s\d+(?:-\d+)?)?/g}]},
+    {k:"ip",label:"IP 주소",tag:"IP",on:true,res:[{re:/(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)/g}]},
+    {k:"custom",label:"지정 단어",tag:"지정어",on:true,res:[]}
+  ];
+  var mode="tag";
+  var $=function(id){return document.getElementById(id)};
+  var src=$("src"),out=$("out"),sum=$("sum"),cw=$("cw"),typesEl=$("types");
+  var plain="";
+
+  TYPES.forEach(function(t){
+    var l=document.createElement("label");
+    l.innerHTML='<input type="checkbox" checked data-k="'+t.k+'"> '+t.label+' <span class="n" id="n-'+t.k+'"></span>';
+    typesEl.appendChild(l);
+  });
+  typesEl.addEventListener("change",function(e){
+    var t=TYPES.filter(function(x){return x.k===e.target.dataset.k})[0];
+    if(t){t.on=e.target.checked;run();}
+  });
+
+  function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
+
+  function find(text){
+    var found=[];
+    TYPES.forEach(function(t,pri){
+      if(!t.on)return;
+      var res=t.res.slice();
+      if(t.k==="custom"){
+        var words=cw.value.split(/[,\n]/).map(function(s){return s.trim()}).filter(Boolean);
+        words.forEach(function(w){res.push({re:new RegExp(esc(w),"g")});});
+      }
+      res.forEach(function(r){
+        r.re.lastIndex=0;var m;
+        while((m=r.re.exec(text))!==null){
+          if(m[0].length===0){r.re.lastIndex++;continue;}
+          var val=r.tail?m[m.length-1]:m[0];
+          var s=r.tail?m.index+m[0].length-val.length:m.index;
+          found.push({s:s,e:s+val.length,k:t.k,tag:t.tag,pri:pri,val:val});
+        }
+      });
+    });
+    // 겹치면 우선순위(앞선 유형), 그다음 긴 것을 채택
+    found.sort(function(a,b){return a.pri-b.pri||(b.e-b.s)-(a.e-a.s)});
+    var kept=[];
+    found.forEach(function(f){
+      if(!kept.some(function(g){return f.s<g.e&&g.s<f.e}))kept.push(f);
+    });
+    return kept.sort(function(a,b){return a.s-b.s});
+  }
+
+  function star(f){
+    var chars=f.val.split("");
+    return chars.map(function(c,i){
+      if(/[-.\s@]/.test(c))return c;
+      if(f.k==="name"&&i===0)return c;
+      return "*";
+    }).join("");
+  }
+
+  function run(){
+    var text=src.value;
+    if(!text.trim()){
+      out.className="out empty";out.textContent="결과가 여기에 표시됩니다.";sum.textContent="";plain="";
+      TYPES.forEach(function(t){$("n-"+t.k).textContent="";});
+      return;
+    }
+    var hits=find(text),maps={},counts={};
+    var frag=document.createDocumentFragment(),pos=0;plain="";
+    hits.forEach(function(h){
+      var pre=text.slice(pos,h.s);plain+=pre;frag.appendChild(document.createTextNode(pre));
+      var rep;
+      if(mode==="tag"){
+        maps[h.k]=maps[h.k]||{};
+        var key=h.val.replace(/[-\s.]/g,"");
+        if(!maps[h.k][key])maps[h.k][key]=Object.keys(maps[h.k]).length+1;
+        rep="["+h.tag+maps[h.k][key]+"]";
+      }else rep=star(h);
+      counts[h.k]=(counts[h.k]||0)+1;
+      var m=document.createElement("mark");m.textContent=rep;frag.appendChild(m);
+      plain+=rep;pos=h.e;
+    });
+    var rest=text.slice(pos);plain+=rest;frag.appendChild(document.createTextNode(rest));
+    out.className="out";out.textContent="";out.appendChild(frag);
+    TYPES.forEach(function(t){$("n-"+t.k).textContent=counts[t.k]?"("+counts[t.k]+")":"";});
+    sum.textContent="총 "+hits.length+"건 변환";
+  }
+
+  function setMode(m){
+    mode=m;
+    $("m-tag").setAttribute("aria-pressed",m==="tag");
+    $("m-star").setAttribute("aria-pressed",m==="star");
+    run();
+  }
+  $("m-tag").onclick=function(){setMode("tag")};
+  $("m-star").onclick=function(){setMode("star")};
+  src.addEventListener("input",run);
+  cw.addEventListener("input",run);
+  $("clear").onclick=function(){src.value="";run();src.focus();};
+  $("sample").onclick=function(){
+    src.value="성명: 김민준\n주민등록번호: 900101-1234567\n연락처: 010-1234-5678 / minjun.kim@example.com\n주소: 강원특별자치도 춘천시 중앙로 12\n입금 계좌번호 110-123-456789 (예금주 박서연)\n담당 간호사 이수진 님이 보호자 최영희 씨에게 안내했습니다.\n접속 IP 192.168.0.12, 카드 1234-5678-9012-3456";
+    run();
+  };
+  $("copy").onclick=function(){
+    var b=$("copy");
+    function done(){b.textContent="복사됨";setTimeout(function(){b.textContent="결과 복사"},1500);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(plain).then(done,fallback);
+    }else fallback();
+    function fallback(){
+      try{
+        var ta=document.createElement("textarea");ta.value=plain;document.body.appendChild(ta);
+        ta.select();document.execCommand("copy");document.body.removeChild(ta);done();
+      }catch(e){b.textContent="복사 실패";}
+    }
+  };
+  run();
+})();
+</script>
+</body>
+</html>
